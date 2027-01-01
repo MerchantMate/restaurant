@@ -1,68 +1,68 @@
 /*
- * The only file that knows where orders and stock are kept.
- *
- * Today: this browser's own storage, so the website can be shown without a server.
- * Next: the same four functions calling the shared server, which the owner's Android and Windows apps also use.
- * The page calls nothing else, so it will not need to change.
+ * The only file on the website that talks to the server (see server/).
  *
  *   Store.stock(branchId)     -> { dishId: portions left }; a dish that isn't listed doesn't run out
  *   Store.place(order)        -> the saved order, with its token
  *   Store.last()              -> this visitor's latest order from today, or null
- *   Store.watch(onChange)     -> calls back when stock or an order's status changes
+ *   Store.watch(onChange)     -> calls back whenever stock or an order changes, for anyone
+ *   Store.call(path, body)    -> any other call; the owner's page uses it
  */
 const STEPS = ["placed", "accepted", "ready", "collected"]; // an order can also become "declined"
 
 const Store = (() => {
-  const KEY = "aaku-orders";
-  /** The date in India, so that tokens start again from 1 each day wherever the visitor is. */
+  const LIVE = "https://aaku-and-annam.merchantmate.workers.dev";
+  const server = location.hostname.endsWith(".github.io") ? LIVE : location.origin;
+  const KEY = "aaku-last-order";
   const today = () => new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
-  const fresh = () => ({ day: today(), counters: {}, sold: {}, last: null });
-  let memory = fresh(); // used when the browser refuses storage, as some private windows do
-
-  function read() {
-    try { memory = JSON.parse(localStorage.getItem(KEY)) ?? memory; } catch { /* keep what we have */ }
-    if (memory.day !== today()) memory = fresh();
-    return memory;
-  }
-  function write(data) {
-    memory = data;
-    try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* memory still has it */ }
+  let mine = null; // also kept here, as some private windows refuse storage
+  try { mine = JSON.parse(localStorage.getItem(KEY)); } catch { /* start with none */ }
+  function keep(order) {
+    mine = order;
+    try { order ? localStorage.setItem(KEY, JSON.stringify(order)) : localStorage.removeItem(KEY); } catch { /* memory has it */ }
   }
 
-  const dishes = RESTAURANT.menu.flatMap((g) => g.items);
-  function left(data, branchId) {
-    const out = {};
-    for (const d of dishes) {
-      const start = d.stock?.[branchId];
-      if (start !== undefined) out[d.id] = Math.max(0, start - (data.sold[`${branchId}/${d.id}`] ?? 0));
-    }
-    return out;
+  async function call(path, body) {
+    let response, data;
+    try {
+      response = await fetch(server + "/api/" + path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(15000) } : { signal: AbortSignal.timeout(15000) });
+      data = await response.json();
+    } catch { throw new Error("Can't reach the restaurant. Check your connection and try again."); }
+    if (!response.ok) throw Object.assign(new Error(data.error), { status: response.status });
+    return data;
   }
+
+  // If an order is sent again unchanged after a lost connection, it carries the same key and the server makes only one.
+  let attempt = { text: "", key: "" };
 
   return {
-    async stock(branchId) { return left(read(), branchId); },
-
-    /** order: { branchId, name, phone, lines: [{ id, qty }] }. Prices come from the menu, never from the page. */
-    async place({ branchId, name, phone, lines }) {
-      const data = read(), stock = left(data, branchId);
-      const branch = RESTAURANT.branches.find((b) => b.id === branchId);
-      const full = lines.map(({ id, qty }) => {
-        const d = dishes.find((x) => x.id === id);
-        if (qty > (stock[id] ?? Infinity)) throw new Error(stock[id] ? `Only ${stock[id]} left: ${d.name}. Please lower the number.` : `${d.name} has just sold out. Please remove it.`);
-        return { id, qty, name: d.name, price: d.price };
-      });
-      const n = (data.counters[branchId] ?? 0) + 1;
-      data.counters[branchId] = n;
-      for (const l of full) data.sold[`${branchId}/${l.id}`] = (data.sold[`${branchId}/${l.id}`] ?? 0) + l.qty;
-      data.last = {
-        token: `${branch.letter}-${String(n).padStart(2, "0")}`, branchId, name, phone, lines: full,
-        total: full.reduce((a, l) => a + l.qty * l.price, 0), status: "placed", at: Date.now(),
-      };
-      write(data);
-      return data.last;
+    server, call,
+    async stock(branchId) { return (await call("stock?branch=" + encodeURIComponent(branchId))).stock; },
+    async place(order) {
+      const text = JSON.stringify(order);
+      if (attempt.text !== text) attempt = { text, key: crypto.randomUUID() };
+      const saved = await call("orders", { ...order, key: attempt.key });
+      attempt = { text: "", key: "" };
+      keep({ ...saved, name: order.name, phone: order.phone }); // the server doesn't send these back
+      return mine;
     },
-
-    async last() { return read().last; },
-    watch(onChange) { addEventListener("storage", (e) => { if (e.key === KEY) onChange(); }); },
+    async last() {
+      if (mine && mine.day !== today()) keep(null);
+      if (!mine) return null;
+      const asked = mine;
+      try { const now = await call("orders/" + asked.id); if (mine === asked) keep({ ...asked, ...now }); }
+      catch (problem) { if (problem.status === 404 && mine === asked) keep(null); }
+      return mine;
+    },
+    watch(onChange) {
+      let wait = 1000;
+      (function connect() {
+        const socket = new WebSocket(server.replace(/^http/, "ws") + "/api/live");
+        const beat = setInterval(() => socket.readyState === 1 && socket.send("ping"), 40000);
+        socket.onopen = () => { wait = 1000; onChange(); }; // something may have changed while we were away
+        socket.onmessage = (e) => e.data === "changed" && onChange();
+        socket.onclose = () => { clearInterval(beat); setTimeout(connect, wait); wait = Math.min(wait * 2, 30000); };
+      })();
+      document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && onChange());
+    },
   };
 })();

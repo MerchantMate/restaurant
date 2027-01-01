@@ -111,7 +111,10 @@ function draw(landed = null) { keepFocus(() => { drawBranches(); drawLeaf(landed
 
 /** Get the stock for this branch again. Anything that no longer fits comes off the order, and the page says so. */
 async function refresh() {
-  const wanted = branch, got = await Store.stock(wanted.id);
+  const wanted = branch;
+  let got;
+  try { got = await Store.stock(wanted.id); }
+  catch (problem) { if (wanted === branch) { $("where").textContent = problem.message; draw(); } return; }
   if (wanted !== branch) return; // another branch was picked while this one loaded
   stock = got;
   const cut = [];
@@ -145,7 +148,7 @@ function showToken(order) {
   $("tlines").replaceChildren(...order.lines.map((l) => { const li = el("li"); li.append(el("span", `${l.qty} × ${l.name}`), el("b", money(l.qty * l.price))); return li; }));
   $("ttotal").textContent = money(order.total);
   const text = `${plain(RESTAURANT.name)}, ${from.name}\nToken number: ${order.token}\nName: ${plain(order.name)}\nTotal: Rs ${order.total}`;
-  // Opens the customer's own chat. Once there is a server, the restaurant's WhatsApp number sends this by itself.
+  // Opens the customer's own chat. The owner's page can also send it from the restaurant.
   $("wa").href = `https://wa.me/91${order.phone}?text=${encodeURIComponent(text)}`;
   $("shop").hidden = true; $("token").hidden = false;
 }
@@ -175,7 +178,8 @@ form.onsubmit = async (e) => {
     scrollTo({ top: 0, behavior: "instant" }); $("tnumber").focus({ preventScroll: true });
   } catch (problem) {
     await refresh();
-    $("error").textContent = problem.message;
+    if ($("order").open) $("error").textContent = problem.message;
+    else $("where").textContent = problem.message; // everything in the order had sold out
   } finally { $("submit").disabled = false; }
 };
 
@@ -191,8 +195,8 @@ $("name").textContent = RESTAURANT.name;
 $("title").textContent = RESTAURANT.title;
 $("intro").textContent = RESTAURANT.intro;
 $("payment").textContent = $("tpay").textContent = RESTAURANT.payment;
-$("demo").textContent = RESTAURANT.demo ? "Sample website: this order is saved only in this browser. No restaurant has received it." : "";
+$("demo").textContent = RESTAURANT.demo ? "Sample website: your order has reached our demo, not a real kitchen, so no food will be made." : "";
 $("foot").textContent = RESTAURANT.sample ?? "";
 $("veins").innerHTML = Array.from({ length: 22 }, (_, i) => { const x = 90 + i * 50; return `<path d="M${x} 213Q${x + 34} 110 ${x + 78} 24M${x} 213Q${x + 34} 310 ${x + 78} 396"/>`; }).join("");
 $("places").append(...RESTAURANT.branches.map((b) => { const d = el("div"); d.append(el("h3", b.name), el("p", b.address), el("p", b.hours)); return d; }));
-refresh(); route();
+draw(); refresh(); route();

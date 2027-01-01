@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Orders: Aaku &amp; Annam</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="owner.css?v=1">
+</head>
+<body class="owner">
+<main class="signin" data-signin hidden>
+  <form>
+    <h1>Owner sign-in</h1>
+    <label for="pin">PIN</label>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" required>
+    <p class="error" data-pinerror role="alert"></p>
+    <button class="go" type="submit">Sign in</button>
+  </form>
+</main>
+<div data-desk hidden>
+  <header><div class="wrap"><strong data-name></strong><span data-live class="live"></span><button type="button" data-logout>Sign out</button></div></header>
+  <main class="wrap">
+    <div class="pick" role="group" aria-label="Branch" data-pick></div>
+    <p class="error" data-problem role="alert"></p>
+    <div class="board" data-board></div>
+    <h2>Food available today</h2>
+    <p class="small">The website follows at once. Leave a box empty for food that doesn't run out. Numbers start again each morning.</p>
+    <div class="tablebox"><table data-stock></table></div>
+    <h2>Finished today</h2>
+    <ul class="finished" data-finished></ul>
+  </main>
+</div>
+<script src="restaurant.js?v=2"></script>
+<script src="store.js?v=2"></script>
+<script src="owner.js?v=1"></script>
+</body>
+</html>

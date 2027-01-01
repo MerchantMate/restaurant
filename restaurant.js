@@ -9,7 +9,7 @@ const RESTAURANT = {
   intro: "Tap a dish to put it on the leaf. Give your name and number, and we'll give you a token.",
   payment: "Pay at the counter when you collect.",
 
-  // true: orders stay in this browser and the page says it is a sample. See store.js.
+  // true: the token page says that this is a sample and no food will be made.
   demo: true,
 
   // One entry for each place in the chain. The letter starts every token from that place, so tokens never clash.
@@ -56,3 +56,6 @@ const RESTAURANT = {
   // Shown at the very bottom. Set to null on a real restaurant's website.
   sample: "A sample website for a made-up restaurant, by Inkwink Labs.",
 };
+
+// The server reads this same file, so prices can't differ between the website and the bill.
+if (typeof module !== "undefined") module.exports = RESTAURANT;

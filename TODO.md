@@ -12,18 +12,24 @@ Goal: a demo to show restaurant owners. Customers order on the website; the owne
 - [ ] Telugu (and other languages), as on the salon website
 - [ ] Stop orders outside opening hours
 
-## 2. Shared server (needed before the website and app can talk)
-Proposed: Cloudflare Workers with a D1 database, and a Durable Object per branch for live updates. Needs a Cloudflare account.
-- [ ] Tables: restaurants, branches, dishes, stock, orders, order lines, staff logins
-- [ ] The server gives out tokens and reduces stock in one step, so two phones can't get the same token or the last vada
-- [ ] Prices and totals worked out on the server
-- [ ] Live updates to the website and apps
-- [ ] Limits on fake orders (for example, a code sent to the phone)
-- [ ] Replace the inside of `store.js` with calls to the server
-- [ ] How long customers' names and numbers are kept, and a privacy note on the website
+## 2. Shared server
+On Cloudflare: a Worker, and one Durable Object with its own small database.
+- [x] Gives out tokens and reduces stock in one step, so two phones can't get the same token or the last vada
+- [x] Prices and totals worked out on the server
+- [x] Live updates to the website and the owner's page
+- [x] Limits on repeated orders; names and numbers deleted within 7 days
+- [ ] Check the customer's number with a code sent to the phone
+- [ ] Publish automatically when code is pushed
+- [ ] More than one restaurant; the owner edits the menu and prices
+
+## 2b. Owner's page in the browser
+- [x] PIN sign-in; new orders with a sound; accept, decline, ready, collected
+- [x] Portions left at every branch side by side; mark sold out
+- [x] Open WhatsApp with the token message ready for the customer
+- [ ] Separate sign-ins for owner and staff
 
 ## 3. Owner's Android app
-- [ ] Owner sign-in
+- [ ] Sign-in, using the same server as the owner's page
 - [ ] New order alert with sound; accept or decline
 - [ ] Ongoing orders: accepted, ready, collected
 - [ ] Mark dishes sold out; change portions left; the website follows at once

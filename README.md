@@ -3,17 +3,31 @@
 Customers see the menu and what's available at each branch, order with a name and mobile number, and get a token.
 Aaku & Annam ("leaf and rice") is a made-up restaurant.
 
-Live: https://merchantmate.github.io/aaku-and-annam/
+- Website: https://aaku-and-annam.merchantmate.workers.dev/ (also at https://merchantmate.github.io/aaku-and-annam/)
+- Owner's page: https://aaku-and-annam.merchantmate.workers.dev/owner (needs the PIN)
 
-**This is the first step of a demo.** Orders are saved only in the visitor's own browser; they don't reach a restaurant yet.
 What comes next is in [TODO.md](TODO.md).
 
 | File | What it holds |
 | --- | --- |
-| `restaurant.js` | Everything about the restaurant: name, branches, dishes, prices, stock |
-| `store.js` | The only file that knows where orders are kept. The shared server will plug in here |
-| `site.js`, `style.css`, `art.js` | The page, its look, the food drawings |
+| `restaurant.js` | Everything about the restaurant: name, branches, dishes, prices, each morning's stock |
+| `index.html`, `site.js`, `style.css`, `art.js` | The customers' website |
+| `owner.html`, `owner.js`, `owner.css` | The owner's page |
+| `store.js` | The only file on the website that talks to the server |
+| `server/` | The server: a Cloudflare Worker, and a Durable Object that keeps orders, stock and tokens |
 
-To look at it on a computer: `python3 -m http.server` in this folder, then open http://localhost:8000
+## Run, test, publish
+
+```
+npx wrangler dev --var OWNER_PIN:123456                    # on this computer: http://localhost:8787
+node tests/api.mjs http://127.0.0.1:8787 123456            # checks the server's rules (local server only)
+npx wrangler deploy                                        # publish to Cloudflare
+npx wrangler secret put OWNER_PIN                          # change the PIN; signs everyone out
+```
+
+Pushing to `main` updates only the GitHub copy of the website. Run `npx wrangler deploy` as well.
+When you change a `.js` or `.css` file, raise its `?v=` number in the HTML.
+
+Customers' names and numbers are deleted within 7 days and are shown only on the owner's page.
 
 No tracking. The typeface is Anek Latin (SIL Open Font License, see `fonts/OFL.txt`).
