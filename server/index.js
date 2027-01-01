@@ -48,6 +48,7 @@ async function api(request, env, path, cors) {
   if (path === "/api/owner/logout" && post) { await kitchen.logout(session); return reply({ ok: true }, 200, { "Set-Cookie": "owner=; Path=/api; HttpOnly; SameSite=Strict; Max-Age=0" }); }
   if (path === "/api/owner/board" && get) return answer(await kitchen.board());
   if (path === "/api/owner/status" && post) return answer(await kitchen.setStatus(body.id, body.status));
+  if (path === "/api/owner/details" && post) return answer(await kitchen.setDetails(body));
   if (path === "/api/owner/stock" && post) return answer(await kitchen.setStock(body.branchId, body.dishId, body.left));
   return reply({ error: "Not found" }, 404);
 }

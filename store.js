@@ -2,6 +2,8 @@
  * The only file on the website that talks to the server (see server/).
  *
  *   Store.stock(branchId)     -> { dishId: portions left }; a dish that isn't listed doesn't run out
+ *                                It also brings the restaurant's current name and addresses into RESTAURANT
+ *   Store.use(details)        -> puts a name and addresses from the server into RESTAURANT
  *   Store.place(order)        -> the saved order, with its token
  *   Store.last()              -> this visitor's latest order from today, or null
  *   Store.watch(onChange)     -> calls back whenever stock or an order changes, for anyone
@@ -10,9 +12,9 @@
 const STEPS = ["placed", "accepted", "ready", "collected"]; // an order can also become "declined"
 
 const Store = (() => {
-  const LIVE = "https://aaku-and-annam.merchantmate.workers.dev";
+  const LIVE = "https://restaurant-demo.merchantmate.workers.dev";
   const server = location.hostname.endsWith(".github.io") ? LIVE : location.origin;
-  const KEY = "aaku-last-order";
+  const KEY = "restaurant-last-order";
   const today = () => new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
   let mine = null; // also kept here, as some private windows refuse storage
   try { mine = JSON.parse(localStorage.getItem(KEY)); } catch { /* start with none */ }
@@ -34,9 +36,14 @@ const Store = (() => {
   // If an order is sent again unchanged after a lost connection, it carries the same key and the server makes only one.
   let attempt = { text: "", key: "" };
 
+  function use({ name, branches }) {
+    RESTAURANT.name = name;
+    for (const b of branches) Object.assign(RESTAURANT.branches.find((x) => x.id === b.id) ?? {}, b);
+  }
+
   return {
-    server, call,
-    async stock(branchId) { return (await call("stock?branch=" + encodeURIComponent(branchId))).stock; },
+    server, call, use,
+    async stock(branchId) {  const got = await call("stock?branch=" + encodeURIComponent(branchId)); use(got.details); return got.stock;  },
     async place(order) {
       const text = JSON.stringify(order);
       if (attempt.text !== text) attempt = { text, key: crypto.randomUUID() };

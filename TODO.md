@@ -26,6 +26,7 @@ On Cloudflare: a Worker, and one Durable Object with its own small database.
 - [x] PIN sign-in; new orders with a sound; accept, decline, ready, collected
 - [x] Portions left at every branch side by side; mark sold out
 - [x] Open WhatsApp with the token message ready for the customer
+- [x] Change the restaurant name, branch names, addresses and hours for a demo
 - [ ] Separate sign-ins for owner and staff
 
 ## 3. Owner's Android app

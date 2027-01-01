@@ -1,5 +1,5 @@
 {
-  "name": "aaku-and-annam",
+  "name": "restaurant-demo",
   "main": "server/index.js",
   "compatibility_date": "2026-01-01",
   // The website's own files. .assetsignore lists what must not be published.

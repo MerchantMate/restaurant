@@ -35,6 +35,8 @@ function card(o, column) {
 }
 
 function draw() {
+  $("name").textContent = RESTAURANT.name;
+  if (!$("about").open) fillAbout(); // leave it alone while someone may be typing
   const orders = board.orders.filter((o) => !pick || o.branchId === pick);
   const waiting = (id) => board.orders.filter((o) => o.status === "placed" && (!id || o.branchId === id)).length;
   $("pick").replaceChildren(...[null, ...RESTAURANT.branches].map((b) => {
@@ -79,6 +81,30 @@ function drawStock() {
   }));
 }
 
+function fillAbout() {
+  document.querySelector("#rname").value = RESTAURANT.name;
+  $("places").replaceChildren(...RESTAURANT.branches.map((b, i) => {
+    const box = el("div");
+    for (const [key, label, most] of [["name", `Branch ${i + 1} name`, 30], ["address", "Address", 120], ["hours", "Opening hours", 60]]) {
+      const id = `${b.id}-${key}`;
+      box.append(el("label", label, { htmlFor: id }), el("input", null, { id, value: b[key], maxLength: most, required: true }));
+    }
+    return box;
+  }));
+}
+async function saveAbout(body) {
+  $("saved").textContent = "";
+  try { await Store.call("owner/details", body); await load(); fillAbout(); $("saved").textContent = "Saved. The website shows it now."; }
+  catch (problem) { $("saved").textContent = problem.message; }
+}
+document.querySelector(".about form").onsubmit = (e) => {
+  e.preventDefault();
+  const value = (id) => document.getElementById(id).value;
+  saveAbout({ name: value("rname"), branches: RESTAURANT.branches.map(({ id }) => ({ id, name: value(`${id}-name`), address: value(`${id}-address`), hours: value(`${id}-hours`) })) });
+};
+$("reset").onclick = () => saveAbout({ reset: true });
+$("about").ontoggle = () => { $("saved").textContent = ""; if ($("about").open) fillAbout(); };
+
 function ring() {
   if (sound?.state !== "running") return;
   [0, .25, .5].forEach((t) => { const o = sound.createOscillator(), g = sound.createGain(); o.frequency.value = 880; g.gain.value = .2; o.connect(g).connect(sound.destination); o.start(sound.currentTime + t); o.stop(sound.currentTime + t + .15); });
@@ -92,7 +118,7 @@ async function load() {
   try {
     const got = await Store.call("owner/board");
     if (turn !== latest) return; // a newer answer is on its way
-    board = got;
+    board = got; Store.use(board.details);
     const fresh = board.orders.filter((o) => o.status === "placed").map((o) => o.id);
     if (known && fresh.some((id) => !known.has(id))) ring();
     known = new Set(fresh);
@@ -120,5 +146,4 @@ document.querySelector(".signin form").onsubmit = async (e) => {
   catch (problem) { $("pinerror").textContent = problem.message; }
 };
 $("logout").onclick = () => act("owner/logout", {});
-$("name").textContent = RESTAURANT.name;
 load();

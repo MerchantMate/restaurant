@@ -1,10 +1,11 @@
-# Aaku & Annam: a restaurant ordering website
+# Restaurant demo: an ordering website and owner's page
 
 Customers see the menu and what's available at each branch, order with a name and mobile number, and get a token.
-Aaku & Annam ("leaf and rice") is a made-up restaurant.
+It is a demo to show restaurant owners, so the name is a placeholder. To show it to a restaurant, open the owner's page, choose
+"Change restaurant name and address" and save. There is one demo: everyone who has it open sees the same name.
 
-- Website: https://aaku-and-annam.merchantmate.workers.dev/ (also at https://merchantmate.github.io/aaku-and-annam/)
-- Owner's page: https://aaku-and-annam.merchantmate.workers.dev/owner (needs the PIN)
+- Website: https://restaurant-demo.merchantmate.workers.dev/ (also at https://merchantmate.github.io/restaurant-demo/)
+- Owner's page: https://restaurant-demo.merchantmate.workers.dev/owner (needs the PIN)
 
 What comes next is in [TODO.md](TODO.md).
 

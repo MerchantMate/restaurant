@@ -6,7 +6,7 @@ function drawing(dish) { const t = document.createElement("template"); t.innerHT
 
 const dishes = RESTAURANT.menu.flatMap((g) => g.items);
 const dishOf = (id) => dishes.find((d) => d.id === id);
-let branch = RESTAURANT.branches[0], stock = {}, vegOnly = false;
+let branch = RESTAURANT.branches[0], stock = {}, vegOnly = false, loaded = false;
 const cart = new Map(); // dish id -> how many
 const MOST = 20; // of one dish in one order, to catch slips
 
@@ -97,7 +97,16 @@ function drawOrder() {
   if (!n && $("order").open) $("order").close();
 }
 
+/** The name and addresses can be changed on the owner's page. Until the first answer, leave them out rather than flash the wrong ones. */
+function drawNames() {
+  if (!loaded) return;
+  $("name").textContent = RESTAURANT.name;
+  document.title = `${RESTAURANT.name}: menu and orders`;
+  $("places").replaceChildren(...RESTAURANT.branches.map((b) => { const d = el("div"); d.append(el("h3", b.name), el("p", b.address), el("p", b.hours)); return d; }));
+}
+
 function drawBranches() {
+  if (!loaded) return;
   $("branches").replaceChildren(...RESTAURANT.branches.map((b) => {
     const button = el("button", b.name, { type: "button" });
     button.dataset.key = `branch/${b.id}`;
@@ -107,19 +116,19 @@ function drawBranches() {
   }));
 }
 
-function draw(landed = null) { keepFocus(() => { drawBranches(); drawLeaf(landed); drawMenu(); drawOrder(); }); }
+function draw(landed = null) { keepFocus(() => { drawNames(); drawBranches(); drawLeaf(landed); drawMenu(); drawOrder(); }); }
 
 /** Get the stock for this branch again. Anything that no longer fits comes off the order, and the page says so. */
 async function refresh() {
   const wanted = branch;
   let got;
   try { got = await Store.stock(wanted.id); }
-  catch (problem) { if (wanted === branch) { $("where").textContent = problem.message; draw(); } return; }
+  catch (problem) { if (wanted === branch) { loaded = true; $("where").textContent = problem.message; draw(); } return; }
   if (wanted !== branch) return; // another branch was picked while this one loaded
-  stock = got;
+  stock = got; loaded = true;
   const cut = [];
   for (const [id, n] of [...cart]) if (n > canHave(id)) { cut.push(dishOf(id).name); canHave(id) ? cart.set(id, canHave(id)) : cart.delete(id); }
-  $("where").textContent = cut.length ? `Changed in your order, not enough at ${branch.name}: ${cut.join("; ")}.` : branch.hours;
+  $("where").textContent = cut.length ? `Changed in your order, not enough at ${branch.name}: ${cut.join("; ")}.` : `${branch.address}. ${branch.hours}`;
   draw();
 }
 
@@ -189,14 +198,12 @@ $("mytoken").onclick = () => { location.hash = "token"; };
 $("again").onclick = () => { location.hash = "top"; };
 document.querySelector("#vegonly").onchange = (e) => { vegOnly = e.target.checked; draw(); };
 addEventListener("hashchange", route);
-Store.watch(() => { refresh(); route(); });
+Store.watch(async () => { await refresh(); route(); });
 
-$("name").textContent = RESTAURANT.name;
 $("title").textContent = RESTAURANT.title;
 $("intro").textContent = RESTAURANT.intro;
 $("payment").textContent = $("tpay").textContent = RESTAURANT.payment;
 $("demo").textContent = RESTAURANT.demo ? "Sample website: your order has reached our demo, not a real kitchen, so no food will be made." : "";
 $("foot").textContent = RESTAURANT.sample ?? "";
 $("veins").innerHTML = Array.from({ length: 22 }, (_, i) => { const x = 90 + i * 50; return `<path d="M${x} 213Q${x + 34} 110 ${x + 78} 24M${x} 213Q${x + 34} 310 ${x + 78} 396"/>`; }).join("");
-$("places").append(...RESTAURANT.branches.map((b) => { const d = el("div"); d.append(el("h3", b.name), el("p", b.address), el("p", b.hours)); return d; }));
-draw(); refresh(); route();
+draw(); refresh().then(route);

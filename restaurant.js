@@ -1,9 +1,10 @@
 /*
  * Everything about the restaurant is in this one file.
  * For a new customer: copy the folder, change this file, publish.
+ * For a demo: leave it alone. The owner's page can change the name, branches and addresses on the spot.
  */
 const RESTAURANT = {
-  name: "Aaku & Annam",
+  name: "Your Restaurant",
   kind: "South Indian kitchen",
   title: "Fill your leaf.",
   intro: "Tap a dish to put it on the leaf. Give your name and number, and we'll give you a token.",
@@ -14,8 +15,8 @@ const RESTAURANT = {
 
   // One entry for each place in the chain. The letter starts every token from that place, so tokens never clash.
   branches: [
-    { id: "lake", letter: "L", name: "Lake Road", address: "12 Sample Lake Road", hours: "7 am to 10:30 pm, every day" },
-    { id: "station", letter: "S", name: "Station Street", address: "48 Sample Station Street", hours: "6 am to 11 pm, every day" },
+    { id: "main", letter: "A", name: "Main branch", address: "Your address here", hours: "7 am to 10:30 pm, every day" },
+    { id: "second", letter: "B", name: "Second branch", address: "Your second address here", hours: "6 am to 11 pm, every day" },
   ],
 
   /*
@@ -28,13 +29,13 @@ const RESTAURANT = {
       { id: "masala-dosa", name: "Masala dosa", about: "Crisp dosa, potato filling, two chutneys", price: 90, veg: true, art: ["dosa", "#d98a2b"], leaf: true },
       { id: "ghee-karam-dosa", name: "Ghee karam dosa", about: "Red chilli paste and plenty of ghee", price: 110, veg: true, art: ["dosa", "#c65a22"] },
       { id: "idli", name: "Idli, 3 pieces", about: "Steamed rice cakes with sambar", price: 50, veg: true, art: ["idli", "#ffffff"], leaf: true },
-      { id: "vada", name: "Medu vada, 2 pieces", about: "Urad dal, black pepper, curry leaves", price: 60, veg: true, art: ["vada", "#b8661f"], leaf: true, stock: { lake: 4 } },
-      { id: "pesarattu", name: "Pesarattu upma", about: "Green gram dosa folded over upma", price: 100, veg: true, art: ["dosa", "#9a9a35"], stock: { station: 0 } },
+      { id: "vada", name: "Medu vada, 2 pieces", about: "Urad dal, black pepper, curry leaves", price: 60, veg: true, art: ["vada", "#b8661f"], leaf: true, stock: { main: 4 } },
+      { id: "pesarattu", name: "Pesarattu upma", about: "Green gram dosa folded over upma", price: 100, veg: true, art: ["dosa", "#9a9a35"], stock: { second: 0 } },
     ] },
     { group: "Rice and biryani", items: [
       { id: "veg-meals", name: "Andhra veg meals", about: "Rice, pappu, sambar, two curries, curd", price: 160, veg: true, art: ["rice", "#fff8e6"], leaf: true },
-      { id: "chicken-biryani", name: "Chicken dum biryani", about: "Long-grain rice, with raita and salan", price: 260, veg: false, art: ["rice", "#e9a53a"], leaf: true, stock: { lake: 12, station: 3 } },
-      { id: "mutton-biryani", name: "Mutton dum biryani", about: "Slow-cooked on the bone", price: 340, veg: false, art: ["rice", "#cf7a2c"], stock: { lake: 0, station: 8 } },
+      { id: "chicken-biryani", name: "Chicken dum biryani", about: "Long-grain rice, with raita and salan", price: 260, veg: false, art: ["rice", "#e9a53a"], leaf: true, stock: { main: 12, second: 3 } },
+      { id: "mutton-biryani", name: "Mutton dum biryani", about: "Slow-cooked on the bone", price: 340, veg: false, art: ["rice", "#cf7a2c"], stock: { main: 0, second: 8 } },
       { id: "pulihora", name: "Pulihora", about: "Tamarind rice with peanuts", price: 90, veg: true, art: ["rice", "#f2c530"] },
       { id: "curd-rice", name: "Curd rice", about: "Tempered with mustard and ginger", price: 80, veg: true, art: ["rice", "#ffffff"] },
     ] },
@@ -53,8 +54,8 @@ const RESTAURANT = {
     ] },
   ],
 
-  // Shown at the very bottom. Set to null on a real restaurant's website.
-  sample: "A sample website for a made-up restaurant, by Inkwink Labs.",
+  // Shown at the very bottom, whatever name the demo is using. Set to null on a real restaurant's website.
+  sample: "A demo website by Inkwink Labs. Orders here are not sent to a real restaurant.",
 };
 
 // The server reads this same file, so prices can't differ between the website and the bill.

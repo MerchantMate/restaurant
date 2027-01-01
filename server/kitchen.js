@@ -32,6 +32,7 @@ export class Kitchen extends DurableObject {
         lines TEXT, total INTEGER, status TEXT, at INTEGER, UNIQUE (day, token));
       CREATE TABLE IF NOT EXISTS counters (day TEXT, branch TEXT, n INTEGER, PRIMARY KEY (day, branch));
       CREATE TABLE IF NOT EXISTS stock (day TEXT, branch TEXT, dish TEXT, left INTEGER, PRIMARY KEY (day, branch, dish));
+      CREATE TABLE IF NOT EXISTS details (id INTEGER PRIMARY KEY CHECK (id = 1), text TEXT);
       CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, until INTEGER);
       CREATE TABLE IF NOT EXISTS tries (kind TEXT, who TEXT, at INTEGER);`);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
@@ -66,7 +67,29 @@ export class Kitchen extends DurableObject {
     for (const d of dishes) { const n = this.left(branchId, d); if (n !== null) out[d.id] = n; }
     return out;
   }
-  stock(branchId) { return branchOf(branchId) ? { stock: this.stockOf(branchId) } : fail("Unknown branch."); }
+  /** What the website shows: this branch's stock, and the restaurant's name and addresses. */
+  stock(branchId) { return branchOf(branchId) ? { stock: this.stockOf(branchId), details: this.details() } : fail("Unknown branch."); }
+
+  /** The name and addresses the owner typed in, or the ones in restaurant.js. */
+  details() {
+    const row = this.rows("SELECT text FROM details")[0];
+    return row ? JSON.parse(row.text) : { name: RESTAURANT.name, branches: RESTAURANT.branches.map(({ id, name, address, hours }) => ({ id, name, address, hours })) };
+  }
+  setDetails(wanted) {
+    if (wanted.reset === true) this.sql.exec("DELETE FROM details");
+    else {
+      const clean = (v, most) => { const t = typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, " ").trim() : ""; return t && t.length <= most ? t : null; };
+      const name = clean(wanted.name, 40);
+      const branches = RESTAURANT.branches.map((b) => {
+        const w = Array.isArray(wanted.branches) ? wanted.branches.find((x) => x?.id === b.id) : null;
+        return { id: b.id, name: clean(w?.name, 30), address: clean(w?.address, 120), hours: clean(w?.hours, 60) };
+      });
+      if (!name || branches.some((b) => !b.name || !b.address || !b.hours)) return fail("Please fill in every box.");
+      this.sql.exec("INSERT OR REPLACE INTO details VALUES (1, ?)", JSON.stringify({ name, branches }));
+    }
+    this.changed();
+    return { ok: true };
+  }
 
   /** What the customer may see again later: no name or number, in case a link is passed round. */
   forCustomer(o) { return { id: o.id, token: o.token, branchId: o.branch, lines: JSON.parse(o.lines), total: o.total, status: o.status, day: o.day, at: o.at }; }
@@ -134,6 +157,7 @@ export class Kitchen extends DurableObject {
     const orders = this.rows("SELECT * FROM orders WHERE day = ? OR status IN ('placed', 'accepted', 'ready') ORDER BY at", today());
     return {
       orders: orders.map((o) => ({ ...this.forCustomer(o), name: o.name, phone: o.phone })),
+      details: this.details(),
       stock: Object.fromEntries(RESTAURANT.branches.map((b) => [b.id, this.stockOf(b.id)])),
     };
   }

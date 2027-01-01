@@ -24,10 +24,10 @@ button { cursor: pointer; }
 .intro { max-width: 34em; margin-top: 12px; font-size: 18px; }
 .branches { border: 0; margin: 0; padding: 0; }
 .branches legend { padding: 0 0 6px; font-weight: 600; }
-.branches div { display: flex; gap: 6px; }
+.branches div { display: flex; flex-wrap: wrap; gap: 6px; min-height: 46px; }
 .branches button { min-height: 46px; padding: 0 18px; border: 2px solid var(--ink); border-radius: 10px; background: transparent; font-weight: 600; }
 .branches button[aria-pressed=true] { background: var(--ink); color: #fff; }
-.branches p { font-size: 15px; margin-top: 6px; }
+.branches p { font-size: 15px; margin-top: 6px; max-width: 26em; min-height: 1.5em; overflow-wrap: anywhere; }
 
 .leafbox { position: relative; }
 .leaf { position: absolute; inset: 0; width: 100%; height: 100%; }
