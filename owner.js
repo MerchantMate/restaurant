@@ -54,7 +54,7 @@ function draw() {
     return box;
   }));
   const done = orders.filter((o) => ["collected", "declined", "cancelled"].includes(o.status)).reverse();
-  $("finished").replaceChildren(...(done.length ? done.map((o) => el("li", `${o.token}, ${o.name}, ${money(o.total)}: ${o.status}`)) : [el("li", "None yet.")]));
+  $("finished").replaceChildren(...(done.length ? done.map((o) => el("li", `${o.token}, ${o.name}, ${money(o.total)}: ${o.byCustomer ? "cancelled by the customer" : o.status}`)) : [el("li", "None yet.")]));
   if (!$("stock").contains(document.activeElement)) drawStock(); // never pull a box away while someone is typing in it
   document.title = (waiting() ? `(${waiting()} new) ` : "") + `Orders: ${RESTAURANT.name}`;
 }

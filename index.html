@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#f6b71d">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <div data-shop>
@@ -80,14 +80,20 @@
   <div class="after">
     <a class="whatsapp" data-wa target="_blank" rel="noopener">Save token to my WhatsApp</a>
     <p class="small">Opens WhatsApp with the message ready. Press send there to keep it.</p>
+    <div data-cancelbox hidden>
+      <button type="button" class="again stop" data-cancel>Cancel order</button>
+      <div class="sure" data-sure hidden><p>Cancel this order?</p><button type="button" class="go" data-yes>Yes, cancel it</button><button type="button" class="again" data-keep>Keep my order</button></div>
+      <p class="small">You can cancel until the restaurant accepts.</p>
+    </div>
+    <p class="error" data-cancelnote role="alert"></p>
     <button type="button" class="again" data-again>Back to the menu</button>
     <p class="small" data-demo></p>
   </div>
 </main>
 
 <script src="restaurant.js?v=5"></script>
-<script src="store.js?v=6"></script>
+<script src="store.js?v=7"></script>
 <script src="art.js?v=5"></script>
-<script src="site.js?v=7"></script>
+<script src="site.js?v=8"></script>
 </body>
 </html>

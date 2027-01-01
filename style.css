@@ -130,3 +130,7 @@ dialog .small { text-align: center; margin-top: 8px; }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 .tstatus.off { color: var(--chilli); font-size: 19px; }
+.again.stop { color: #8f170e; border-color: #8f170e; }
+.after .error { color: #8f170e; min-height: 0; }
+.sure { margin-top: 16px; padding: 16px; border-radius: 12px; background: #fff; }
+.sure p { font-weight: 650; margin-bottom: 10px; } .sure .go { width: 100%; } .sure .again { margin-top: 10px; }

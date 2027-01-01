@@ -6,6 +6,7 @@
  *   Store.use(got)            -> puts the server's menu, name and addresses into RESTAURANT
  *   Store.place(order)        -> the saved order, with its token
  *   Store.last()              -> this visitor's latest order from today, or null
+ *   Store.cancel()            -> cancels that order; works only until the restaurant accepts it
  *   Store.watch(onChange)     -> calls back whenever stock or an order changes, for anyone
  *   Store.call(path, body)    -> any other call; the owner's page uses it
  */
@@ -60,6 +61,10 @@ const Store = (() => {
       try { const now = await call("orders/" + asked.id); if (mine === asked) keep({ ...asked, ...now }); }
       catch (problem) { if (problem.status === 404 && mine === asked) keep(null); }
       return mine;
+    },
+    async cancel() {
+      const asked = mine, now = await call(`orders/${asked.id}/cancel`, {});
+      if (mine === asked) keep({ ...asked, ...now });
     },
     watch(onChange) {
       let wait = 1000;

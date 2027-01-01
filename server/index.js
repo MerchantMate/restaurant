@@ -34,6 +34,9 @@ async function api(request, env, path, cors) {
   const mine = /^\/api\/orders\/([\w-]{36})$/.exec(path);
   if (mine && get) return answer(await kitchen.orderFor(mine[1]), cors);
 
+  const stop = /^\/api\/orders\/([\w-]{36})\/cancel$/.exec(path);
+  if (stop && post) return (await bodyOf(request)) ? answer(await kitchen.cancelByCustomer(stop[1]), cors) : reply({ error: "That request couldn't be read." }, 400, cors);
+
   // Owner. The cookie is SameSite=Strict and bodies must be JSON, so other websites can't act as the owner.
   if (!path.startsWith("/api/owner/")) return reply({ error: "Not found" }, 404, cors);
   const body = post ? await bodyOf(request) : null;

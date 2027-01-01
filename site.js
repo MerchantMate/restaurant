@@ -159,7 +159,8 @@ function showToken(order) {
   const from = RESTAURANT.branches.find((b) => b.id === order.branchId);
   $("tname").textContent = `${RESTAURANT.name}, ${from.name}`;
   $("tnumber").textContent = order.token;
-  $("tstatus").textContent = STATUS[order.status];
+  $("tstatus").textContent = order.byCustomer ? "You cancelled this order" : STATUS[order.status];
+  $("cancelbox").hidden = order.status !== "placed";
   const off = ["declined", "cancelled"].includes(order.status);
   $("steps").hidden = $("tpay").hidden = off;
   $("tstatus").classList.toggle("off", off);
@@ -193,6 +194,7 @@ form.onsubmit = async (e) => {
     await Store.place({ branchId: branch.id, name, phone, lines: [...cart].map(([id, qty]) => ({ id, qty })), total: total() });
     cart.clear(); $("order").close(); form.reset();
     await refresh();
+    $("cancelnote").textContent = ""; askCancel(false);
     location.hash = "token"; await route();
     scrollTo({ top: 0, behavior: "instant" }); $("tnumber").focus({ preventScroll: true });
   } catch (problem) {
@@ -205,6 +207,16 @@ form.onsubmit = async (e) => {
 $("open").onclick = () => { $("error").textContent = ""; $("order").showModal(); };
 $("close").onclick = () => $("order").close();
 $("mytoken").onclick = () => { location.hash = "token"; };
+/** Two presses, so that a slip of the thumb doesn't cancel the food. */
+function askCancel(asking) { $("cancel").hidden = asking; $("sure").hidden = !asking; }
+$("cancel").onclick = () => { askCancel(true); $("keep").focus(); };
+$("keep").onclick = () => { askCancel(false); $("cancel").focus(); };
+$("yes").onclick = async () => {
+  $("yes").disabled = true; $("cancelnote").textContent = "";
+  try { await Store.cancel(); } catch (problem) { $("cancelnote").textContent = problem.message; }
+  await route();
+  $("yes").disabled = false; askCancel(false);
+};
 $("again").onclick = () => { location.hash = "top"; };
 document.querySelector("#vegonly").onchange = (e) => { vegOnly = e.target.checked; draw(); };
 addEventListener("hashchange", route);

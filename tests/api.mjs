@@ -83,6 +83,17 @@ for (const q of ["from=x&to=y", `from=${today}&to=2020-01-01`, `from=2020-01-01&
 assert.equal((await call(`owner/sales?from=${today}&to=${today}`, null, { Cookie: "" })).code, 401);
 console.log("ok: cancelling; sales count only collected orders and hold no names or numbers");
 
+const stop = (id) => call(`orders/${id}/cancel`, {}, { Cookie: "" }), before = await st();
+const mine = await call("orders", order([{ id: "chicken-biryani", qty: 1 }])); assert.equal(await st(), before - 1);
+const gone = await stop(mine.id); assert.equal(gone.status, "cancelled"); assert.ok(gone.byCustomer); assert.equal(await st(), before);
+assert.equal((await stop(mine.id)).code, 200); assert.equal(await st(), before); // twice is harmless
+assert.match((await call("owner/status", { id: mine.id, status: "accepted" })).error, /customer has just cancelled/);
+const late = await call("orders", order([{ id: "idli", qty: 1 }])); await call("owner/status", { id: late.id, status: "accepted" });
+assert.equal((await stop(late.id)).code, 409); assert.equal((await call("orders/" + late.id)).status, "accepted"); assert.equal((await stop(crypto.randomUUID())).code, 404);
+const race = await call("orders", order([{ id: "idli", qty: 1 }])), both = await Promise.all([stop(race.id), call("owner/status", { id: race.id, status: "accepted" })]);
+assert.equal(both.filter((r) => r.code === 200).length, 1);
+console.log("ok: a customer can cancel only until the restaurant accepts, even at the same moment");
+
 const gh = await call("stock?branch=main", null, { Origin: "https://merchantmate.github.io" }), other = await call("stock?branch=main", null, { Origin: "https://example.com" }), own = await call("owner/board", null, { Origin: "https://merchantmate.github.io" });
 assert.ok(gh.headers.get("access-control-allow-origin")); assert.equal(other.headers.get("access-control-allow-origin"), null); assert.equal(own.headers.get("access-control-allow-origin"), null);
 await call("owner/logout", {}); assert.equal((await call("owner/board")).code, 401);

@@ -42,6 +42,8 @@ export class Kitchen extends DurableObject {
       CREATE TABLE IF NOT EXISTS menu (id INTEGER PRIMARY KEY CHECK (id = 1), text TEXT);
       CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, until INTEGER);
       CREATE TABLE IF NOT EXISTS tries (kind TEXT, who TEXT, at INTEGER);`);
+    // Added after the first version, so older databases get the column here.
+    if (!this.rows("SELECT 1 FROM pragma_table_info('orders') WHERE name = 'by_customer'").length) this.sql.exec("ALTER TABLE orders ADD COLUMN by_customer INTEGER NOT NULL DEFAULT 0");
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
   }
   rows(query, ...values) { return this.sql.exec(query, ...values).toArray(); }
@@ -148,7 +150,7 @@ export class Kitchen extends DurableObject {
   }
 
   /** What the customer may see again later: no name or number, in case a link is passed round. */
-  forCustomer(o) { return { id: o.id, token: o.token, branchId: o.branch, lines: JSON.parse(o.lines), total: o.total, status: o.status, day: o.day, at: o.at }; }
+  forCustomer(o) { return { id: o.id, token: o.token, branchId: o.branch, lines: JSON.parse(o.lines), total: o.total, status: o.status, byCustomer: !!o.by_customer, day: o.day, at: o.at }; }
   orderFor(id) {
     const o = this.rows("SELECT * FROM orders WHERE id = ?", id)[0];
     return o ? this.forCustomer(o) : fail("Order not found.", 404);
@@ -189,7 +191,7 @@ export class Kitchen extends DurableObject {
       });
       const total = full.reduce((a, l) => a + l.qty * l.price, 0);
       this.note("order", visitor);
-      return this.rows("INSERT INTO orders VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'placed', ?) RETURNING *", crypto.randomUUID(), key, day, branch.id,
+      return this.rows("INSERT INTO orders (id, key, day, branch, token, name, phone, lines, total, status, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'placed', ?) RETURNING *", crypto.randomUUID(), key, day, branch.id,
         `${branch.letter}-${String(n).padStart(2, "0")}`, name, phone, JSON.stringify(full), total, Date.now())[0];
     });
     if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + DAY);
@@ -226,17 +228,28 @@ export class Kitchen extends DurableObject {
     const o = this.rows("SELECT * FROM orders WHERE id = ?", String(id))[0];
     if (!o) return fail("Order not found.", 404);
     if (o.status === status) return { ok: true };
-    if (!NEXT[o.status]?.includes(status)) return fail("This order has already moved on.", 409);
+    if (!NEXT[o.status]?.includes(status)) return fail(o.by_customer ? "The customer has just cancelled this order." : "This order has already moved on.", 409);
+    this.move(o, status);
+    return { ok: true };
+  }
+  /** The customer may cancel until the restaurant accepts. Only their own page knows the order's long id. */
+  cancelByCustomer(id) {
+    const o = this.rows("SELECT * FROM orders WHERE id = ?", id)[0];
+    if (!o) return fail("Order not found.", 404);
+    if (o.status === "placed") this.move(o, "cancelled", 1);
+    else if (o.status !== "cancelled") return fail("The restaurant has already accepted this order. Please ask at the counter.", 409);
+    return this.orderFor(id);
+  }
+  move(o, status, byCustomer = 0) {
     this.ctx.storage.transactionSync(() => {
-      this.sql.exec("UPDATE orders SET status = ? WHERE id = ?", status, o.id);
+      this.sql.exec("UPDATE orders SET status = ?, by_customer = ? WHERE id = ?", status, byCustomer, o.id);
       // Food that was never made goes back on sale, unless it was set aside on an earlier day.
-      if ((status === "declined" || (status === "cancelled" && o.status === "accepted")) && o.day === today()) for (const l of JSON.parse(o.lines)) {
+      if ((status === "declined" || (status === "cancelled" && o.status !== "ready")) && o.day === today()) for (const l of JSON.parse(o.lines)) {
         const d = this.dishes().find((x) => x.id === l.id), left = d ? this.left(o.branch, d) : null;
         if (left !== null) this.putLeft(o.branch, l.id, left + l.qty);
       }
     });
     this.changed();
-    return { ok: true };
   }
   setStock(branchId, dishId, left) {
     if (!branchOf(branchId) || !this.dishes().some((d) => d.id === dishId)) return fail("Unknown dish or branch.");
