@@ -30,6 +30,6 @@ npx wrangler secret put OWNER_PIN                          # change the PIN; sig
 Pushing to `main` updates only the GitHub copy of the website. Run `npx wrangler deploy` as well.
 When you change a `.js` or `.css` file, raise its `?v=` number in the HTML.
 
-Customers' names and numbers are deleted within 7 days and are shown only on the owner's page.
+Customers' names and numbers are deleted within 7 days and are shown only to the owner. What was sold is kept for 400 days, without them.
 
 No tracking. The typeface is Anek Latin (SIL Open Font License, see `fonts/OFL.txt`).

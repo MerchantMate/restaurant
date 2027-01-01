@@ -69,6 +69,20 @@ assert.equal((await call("owner/board", null, { Cookie: "", Authorization: "Bear
 for (const p of ["dish", "dish/remove", "menu"]) assert.equal((await call("owner/" + p, {}, { Cookie: "" })).code, 401);
 console.log("ok: the Android app signs in with a header");
 
+const today = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10), sales = (q = "") => call(`owner/sales?from=${today}&to=${today}${q}`);
+const sold = await sales(); assert.equal(sold.total, 100); assert.equal(sold.count, 1); assert.equal(sold.declined, 1);
+assert.deepEqual(sold.dishes, [{ name: "Idli, 3 pieces", qty: 2, total: 100 }]); assert.deepEqual(sold.days, [{ day: today, total: 100, count: 1 }]);
+assert.equal((await sales("&branch=main")).total, 0); assert.ok(!/phone|"name":"Test"/.test(JSON.stringify(sold)));
+const had = await st(); assert.equal((await call("owner/status", { id: won[1].id, status: "cancelled" })).code, 409); // not accepted yet: decline instead
+for (const s of ["accepted", "cancelled"]) assert.equal((await call("owner/status", { id: won[1].id, status: s })).code, 200);
+assert.equal(await st(), had + 1); assert.equal((await call("orders/" + won[1].id)).status, "cancelled"); assert.equal((await call("owner/status", { id: won[1].id, status: "ready" })).code, 409);
+for (const s of ["accepted", "ready", "cancelled"]) await call("owner/status", { id: won[2].id, status: s });
+assert.equal(await st(), had + 1); // already cooked, so it doesn't go back on sale
+const after = await sales(); assert.equal(after.total, 100); assert.equal(after.cancelled, 2);
+for (const q of ["from=x&to=y", `from=${today}&to=2020-01-01`, `from=2020-01-01&to=${today}`]) assert.equal((await call("owner/sales?" + q)).code, 400);
+assert.equal((await call(`owner/sales?from=${today}&to=${today}`, null, { Cookie: "" })).code, 401);
+console.log("ok: cancelling; sales count only collected orders and hold no names or numbers");
+
 const gh = await call("stock?branch=main", null, { Origin: "https://merchantmate.github.io" }), other = await call("stock?branch=main", null, { Origin: "https://example.com" }), own = await call("owner/board", null, { Origin: "https://merchantmate.github.io" });
 assert.ok(gh.headers.get("access-control-allow-origin")); assert.equal(other.headers.get("access-control-allow-origin"), null); assert.equal(own.headers.get("access-control-allow-origin"), null);
 await call("owner/logout", {}); assert.equal((await call("owner/board")).code, 401);

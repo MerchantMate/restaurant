@@ -129,3 +129,4 @@ dialog .small { text-align: center; margin-top: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+.tstatus.off { color: var(--chilli); font-size: 19px; }

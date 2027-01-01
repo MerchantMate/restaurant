@@ -8,8 +8,9 @@ import RESTAURANT from "../restaurant.js";
 
 const MINUTE = 60000, DAY = 1440 * MINUTE;
 const KEEP_DAYS = 6; // checked once a day, so names and numbers are always gone within 7 days, as the website promises
+const SALES_DAYS = 400; // what was sold is kept longer, without names or numbers
 const MOST = 20;     // of one dish in one order
-const NEXT = { placed: ["accepted", "declined"], accepted: ["ready"], ready: ["collected"] };
+const NEXT = { placed: ["accepted", "declined"], accepted: ["ready", "cancelled"], ready: ["collected", "cancelled"] };
 
 /** The drawings a dish can have (see art.js), each with the colour a new dish gets. */
 const PICTURES = { dosa: "#d98a2b", idli: "#ffffff", vada: "#b8661f", rice: "#e9a53a", bowl: "#c8501f", bread: "#e8bd78", fry: "#c23a1e", glass: "#a9683a", sweet: "#7e3514" };
@@ -34,6 +35,7 @@ export class Kitchen extends DurableObject {
     this.sql.exec(`
       CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY, key TEXT UNIQUE, day TEXT, branch TEXT, token TEXT, name TEXT, phone TEXT,
         lines TEXT, total INTEGER, status TEXT, at INTEGER, UNIQUE (day, token));
+      CREATE INDEX IF NOT EXISTS orders_day ON orders (day);
       CREATE TABLE IF NOT EXISTS counters (day TEXT, branch TEXT, n INTEGER, PRIMARY KEY (day, branch));
       CREATE TABLE IF NOT EXISTS stock (day TEXT, branch TEXT, dish TEXT, left INTEGER, PRIMARY KEY (day, branch, dish));
       CREATE TABLE IF NOT EXISTS details (id INTEGER PRIMARY KEY CHECK (id = 1), text TEXT);
@@ -227,8 +229,8 @@ export class Kitchen extends DurableObject {
     if (!NEXT[o.status]?.includes(status)) return fail("This order has already moved on.", 409);
     this.ctx.storage.transactionSync(() => {
       this.sql.exec("UPDATE orders SET status = ? WHERE id = ?", status, o.id);
-      // Declined food goes back on sale, unless it was set aside on an earlier day.
-      if (status === "declined" && o.day === today()) for (const l of JSON.parse(o.lines)) {
+      // Food that was never made goes back on sale, unless it was set aside on an earlier day.
+      if ((status === "declined" || (status === "cancelled" && o.status === "accepted")) && o.day === today()) for (const l of JSON.parse(o.lines)) {
         const d = this.dishes().find((x) => x.id === l.id), left = d ? this.left(o.branch, d) : null;
         if (left !== null) this.putLeft(o.branch, l.id, left + l.qty);
       }
@@ -244,10 +246,34 @@ export class Kitchen extends DurableObject {
     return { ok: true };
   }
 
-  /** Once a day: delete old orders, and with them customers' names and numbers. */
+  /** Sales between two days, both included. Only collected orders count: that is when the customer pays. */
+  sales(from, to, branchId) {
+    const date = (t) => /^\d{4}-\d\d-\d\d$/.test(t ?? "") ? Date.parse(t) : NaN, a = date(from), b = date(to);
+    if (!(a <= b) || b - a > 92 * DAY) return fail("Please choose up to 3 months.");
+    if (branchId && !branchOf(branchId)) return fail("Unknown branch.");
+    const all = this.rows("SELECT day, branch, token, lines, total, status, at FROM orders WHERE day BETWEEN ? AND ? AND (? = '' OR branch = ?) ORDER BY at DESC", from, to, branchId ?? "", branchId ?? "")
+      .map((o) => ({ day: o.day, branchId: o.branch, token: o.token, lines: JSON.parse(o.lines), total: o.total, status: o.status, at: o.at }));
+    const sold = all.filter((o) => o.status === "collected"), open = all.filter((o) => ["placed", "accepted", "ready"].includes(o.status));
+    const sum = (list) => ({ total: list.reduce((n, o) => n + o.total, 0), count: list.length });
+    const days = [];
+    for (let t = a; t <= b; t += DAY) { const day = new Date(t).toISOString().slice(0, 10); days.push({ day, ...sum(sold.filter((o) => o.day === day)) }); }
+    const dishes = new Map();
+    for (const l of sold.flatMap((o) => o.lines)) {
+      const d = dishes.get(l.id) ?? { name: l.name, qty: 0, total: 0 };
+      d.qty += l.qty; d.total += l.qty * l.price; dishes.set(l.id, d);
+    }
+    return {
+      ...sum(sold), open: sum(open), cancelled: all.filter((o) => o.status === "cancelled").length, declined: all.filter((o) => o.status === "declined").length, days,
+      branches: RESTAURANT.branches.filter((x) => !branchId || x.id === branchId).map((x) => ({ id: x.id, ...sum(sold.filter((o) => o.branchId === x.id)) })),
+      dishes: [...dishes.values()].sort((x, y) => y.total - x.total), orders: all.slice(0, 300), more: Math.max(0, all.length - 300),
+    };
+  }
+
+  /** Once a day: erase customers' names and numbers from older orders. What was sold stays, for the sales page. */
   async alarm() {
     const before = Date.now() - KEEP_DAYS * DAY, day = new Date(before + 330 * MINUTE).toISOString().slice(0, 10);
-    this.sql.exec("DELETE FROM orders WHERE at < ?", before);
+    this.sql.exec("UPDATE orders SET name = '', phone = '' WHERE at < ? AND phone <> ''", before);
+    this.sql.exec("DELETE FROM orders WHERE at < ?", Date.now() - SALES_DAYS * DAY);
     this.sql.exec("DELETE FROM tries WHERE at < ?", Date.now() - 60 * MINUTE);
     this.sql.exec("DELETE FROM stock WHERE day < ?", day);
     this.sql.exec("DELETE FROM counters WHERE day < ?", day);

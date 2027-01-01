@@ -12,8 +12,8 @@ let pick = null, board = null, known = null, sound = null, watching = false;
 
 const COLUMNS = [
   { status: "placed", title: "New", empty: "No new orders.", acts: [["Accept", "accepted"], ["Decline", "declined"]] },
-  { status: "accepted", title: "Cooking", empty: "Nothing cooking.", acts: [["Food is ready", "ready"]] },
-  { status: "ready", title: "Ready to collect", empty: "Nothing waiting.", acts: [["Collected", "collected"]] },
+  { status: "accepted", title: "Cooking", empty: "Nothing cooking.", acts: [["Food is ready", "ready"], ["Cancel", "cancelled"]] },
+  { status: "ready", title: "Ready to collect", empty: "Nothing waiting.", acts: [["Collected", "collected"], ["Cancel", "cancelled"]] },
 ];
 const TELL = { placed: "We have your order.", accepted: "Your order is accepted.", ready: "Your food is ready." };
 
@@ -25,9 +25,12 @@ function card(o, column) {
   const text = `${plain(RESTAURANT.name)}, ${branchOf(o.branchId).name}\nToken number: ${o.token}\n${TELL[o.status]}`;
   const wa = el("a", "Send token on WhatsApp", { href: `https://wa.me/91${o.phone}?text=${encodeURIComponent(text)}`, target: "_blank", rel: "noopener" });
   acts.append(...column.acts.map(([label, status]) => {
-    const b = el("button", label, { type: "button", className: status === "declined" ? "no" : "" });
+    const b = el("button", label, { type: "button", className: ["declined", "cancelled"].includes(status) ? "no" : "" });
     b.setAttribute("aria-label", `${label}, ${o.token}`);
-    b.onclick = () => { for (const x of acts.children) x.disabled = true; act("owner/status", { id: o.id, status }); };
+    b.onclick = () => {
+      if (status === "cancelled" && b.textContent === label) { b.textContent = "Press again to cancel"; setTimeout(() => { b.textContent = label; }, 4000); return; }
+      for (const x of acts.children) x.disabled = true; act("owner/status", { id: o.id, status });
+    };
     return b;
   }));
   box.append(head, el("p", `${o.name}, ${o.phone}`), list, el("strong", money(o.total)), el("br"), wa, acts);
@@ -50,7 +53,7 @@ function draw() {
     box.append(el("h2", list.length ? `${c.title} (${list.length})` : c.title), ...(list.length ? list.map((o) => card(o, c)) : [el("p", c.empty)]));
     return box;
   }));
-  const done = orders.filter((o) => ["collected", "declined"].includes(o.status)).reverse();
+  const done = orders.filter((o) => ["collected", "declined", "cancelled"].includes(o.status)).reverse();
   $("finished").replaceChildren(...(done.length ? done.map((o) => el("li", `${o.token}, ${o.name}, ${money(o.total)}: ${o.status}`)) : [el("li", "None yet.")]));
   if (!$("stock").contains(document.activeElement)) drawStock(); // never pull a box away while someone is typing in it
   document.title = (waiting() ? `(${waiting()} new) ` : "") + `Orders: ${RESTAURANT.name}`;

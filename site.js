@@ -148,6 +148,7 @@ function mobile(text) {
 const STATUS = {
   placed: "Waiting for the restaurant to accept", accepted: "Accepted. Your food is being made",
   ready: "Ready. Show this token at the counter", collected: "Collected. Enjoy your meal", declined: "Sorry, the restaurant couldn't take this order",
+  cancelled: "Sorry, the restaurant has cancelled this order. Please ask at the counter",
 };
 const STEP_NAMES = { placed: "Placed", accepted: "Accepted", ready: "Ready", collected: "Collected" };
 
@@ -159,7 +160,9 @@ function showToken(order) {
   $("tname").textContent = `${RESTAURANT.name}, ${from.name}`;
   $("tnumber").textContent = order.token;
   $("tstatus").textContent = STATUS[order.status];
-  $("steps").hidden = order.status === "declined";
+  const off = ["declined", "cancelled"].includes(order.status);
+  $("steps").hidden = $("tpay").hidden = off;
+  $("tstatus").classList.toggle("off", off);
   $("steps").replaceChildren(...STEPS.map((s, i) => el("li", STEP_NAMES[s], { className: i <= STEPS.indexOf(order.status) ? "done" : "" })));
   $("tlines").replaceChildren(...order.lines.map((l) => { const li = el("li"); li.append(el("span", `${l.qty} × ${l.name}`), el("b", money(l.qty * l.price))); return li; }));
   $("ttotal").textContent = money(order.total);

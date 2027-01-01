@@ -33,6 +33,8 @@ On Cloudflare: a Worker, and one Durable Object with its own small database.
 
 ## 3. Owner's Android app (separate private repository: restaurant-app)
 - [x] Add, change and remove dishes; restaurant name and addresses
+- [x] Cancel an accepted or ready order; the customer's page says so
+- [x] Sales: today, yesterday, 7 and 30 days; by branch, day and dish; every order
 - [x] Sign-in, using the same server as the owner's page
 - [x] New order sound while the app is open; accept or decline
 - [ ] New order alert when the app is closed (needs Firebase, free)
@@ -42,6 +44,7 @@ On Cloudflare: a Worker, and one Durable Object with its own small database.
 - [ ] All branches side by side; move food or stock from one to another
 
 ## 4. WhatsApp
+- [x] The app opens WhatsApp with the right message at every stage; the person presses send
 - [ ] Restaurant sends the token by itself (needs a WhatsApp Business Platform account, an approved message template, and the customer's consent; messages are charged)
 - [ ] "Your food is ready" message
 

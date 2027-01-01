@@ -9,7 +9,7 @@
  *   Store.watch(onChange)     -> calls back whenever stock or an order changes, for anyone
  *   Store.call(path, body)    -> any other call; the owner's page uses it
  */
-const STEPS = ["placed", "accepted", "ready", "collected"]; // an order can also become "declined"
+const STEPS = ["placed", "accepted", "ready", "collected"]; // an order can also become "declined" or "cancelled"
 
 const Store = (() => {
   const LIVE = "https://restaurant.merchantmate.workers.dev";
