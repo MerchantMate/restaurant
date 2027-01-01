@@ -14,6 +14,7 @@ What comes next is in [TODO.md](TODO.md).
 | `restaurant.js` | Everything about the restaurant: name, branches, dishes, prices, each morning's stock. The server starts from this; changes made in the app are kept on the server |
 | `index.html`, `site.js`, `style.css`, `art.js` | The customers' website |
 | `owner.html`, `owner.js`, `owner.css` | The owner's page |
+| `poster.html`, `poster.js`, `poster.css` | QR codes to print, one page per branch, at `/poster` (`qrcode.js` is qrcode-generator by Kazuhiko Arase, MIT licence) |
 | `store.js` | The only file on the website that talks to the server |
 | `server/` | The server: a Cloudflare Worker, and a Durable Object that keeps orders, stock and tokens |
 

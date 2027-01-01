@@ -7,7 +7,9 @@ function drawing(dish) { const t = document.createElement("template"); t.innerHT
 // The menu can change while the page is open, so always look it up afresh.
 const allDishes = () => RESTAURANT.menu.flatMap((g) => g.items);
 const dishOf = (id) => allDishes().find((d) => d.id === id);
-let branch = RESTAURANT.branches[0], stock = {}, vegOnly = false, loaded = false;
+// The QR code at each branch opens the page with ?branch= and that branch's id.
+const scanned = new URLSearchParams(location.search).get("branch");
+let branch = RESTAURANT.branches.find((b) => b.id === scanned) ?? RESTAURANT.branches[0], stock = {}, vegOnly = false, loaded = false;
 const cart = new Map(); // dish id -> how many
 const MOST = 20; // of one dish in one order, to catch slips
 

@@ -8,6 +8,7 @@ Goal: a demo to show restaurant owners. Customers order on the website; the owne
 - [x] Order with name and mobile number
 - [x] Token for each order, numbered per branch and restarting daily
 - [x] Token page with order status, and a button that opens WhatsApp with the restaurant name and token
+- [x] QR code to print for each branch; scanning it opens that branch's menu
 - [x] Publish on GitHub Pages
 - [ ] Telugu (and other languages), as on the salon website
 - [ ] Stop orders outside opening hours

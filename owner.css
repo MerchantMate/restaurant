@@ -43,3 +43,4 @@ td button:disabled { opacity: .45; cursor: default; }
 .about label { display: block; font-weight: 600; margin-top: 10px; }
 .about input { width: 100%; min-height: 46px; padding: 0 12px; border: 2px solid #93a597; border-radius: 8px; }
 .places-edit { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 0 20px; margin-bottom: 10px; }
+.print { margin-top: 12px; } .print a { color: var(--leaf); font-weight: 600; display: inline-block; padding-block: 10px; }
