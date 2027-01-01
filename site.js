@@ -203,7 +203,7 @@ Store.watch(async () => { await refresh(); route(); });
 $("title").textContent = RESTAURANT.title;
 $("intro").textContent = RESTAURANT.intro;
 $("payment").textContent = $("tpay").textContent = RESTAURANT.payment;
-$("demo").textContent = RESTAURANT.demo ? "Sample website: your order has reached our demo, not a real kitchen, so no food will be made." : "";
+$("demo").textContent = RESTAURANT.demo ? "Sample website: no food will be made for this order." : "";
 $("foot").textContent = RESTAURANT.sample ?? "";
 $("veins").innerHTML = Array.from({ length: 22 }, (_, i) => { const x = 90 + i * 50; return `<path d="M${x} 213Q${x + 34} 110 ${x + 78} 24M${x} 213Q${x + 34} 310 ${x + 78} 396"/>`; }).join("");
 draw(); refresh().then(route);

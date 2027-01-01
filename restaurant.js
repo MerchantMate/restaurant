@@ -4,7 +4,7 @@
  * For a demo: leave it alone. The owner's page can change the name, branches and addresses on the spot.
  */
 const RESTAURANT = {
-  name: "Your Restaurant",
+  name: "South Indian Kitchen",
   kind: "South Indian kitchen",
   title: "Fill your leaf.",
   intro: "Tap a dish to put it on the leaf. Give your name and number, and we'll give you a token.",
@@ -15,8 +15,8 @@ const RESTAURANT = {
 
   // One entry for each place in the chain. The letter starts every token from that place, so tokens never clash.
   branches: [
-    { id: "main", letter: "A", name: "Main branch", address: "Your address here", hours: "7 am to 10:30 pm, every day" },
-    { id: "second", letter: "B", name: "Second branch", address: "Your second address here", hours: "6 am to 11 pm, every day" },
+    { id: "main", letter: "A", name: "Main Road", address: "12 Main Road", hours: "7 am to 10:30 pm, every day" },
+    { id: "second", letter: "B", name: "Station Road", address: "48 Station Road", hours: "6 am to 11 pm, every day" },
   ],
 
   /*
@@ -54,8 +54,8 @@ const RESTAURANT = {
     ] },
   ],
 
-  // Shown at the very bottom, whatever name the demo is using. Set to null on a real restaurant's website.
-  sample: "A demo website by Inkwink Labs. Orders here are not sent to a real restaurant.",
+  // Shown at the very bottom, whatever name is showing. Set to null on a real restaurant's website.
+  sample: "Sample website by Inkwink Labs. Orders placed here are not cooked.",
 };
 
 // The server reads this same file, so prices can't differ between the website and the bill.

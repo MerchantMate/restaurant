@@ -12,7 +12,7 @@
 const STEPS = ["placed", "accepted", "ready", "collected"]; // an order can also become "declined"
 
 const Store = (() => {
-  const LIVE = "https://restaurant-demo.merchantmate.workers.dev";
+  const LIVE = "https://restaurant.merchantmate.workers.dev";
   const server = location.hostname.endsWith(".github.io") ? LIVE : location.origin;
   const KEY = "restaurant-last-order";
   const today = () => new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
