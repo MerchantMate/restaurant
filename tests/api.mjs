@@ -50,6 +50,25 @@ await call("owner/details", { reset: true }); assert.deepEqual(await shown(), fi
 const keepCookie = cookie; cookie = ""; assert.equal((await call("owner/details", mineNow)).code, 401); cookie = keepCookie;
 console.log("ok: only the owner can change the name and addresses, and can change them back");
 
+const menuNow = async () => (await call("stock?branch=main")).menu, start = await menuNow();
+const add = { group: "New section", dish: { name: "Punugulu <b>", about: "", price: 75, veg: true, picture: "vada", leaf: true }, left: { main: 2 } };
+const made = await call("owner/dish", add); assert.equal(made.code, 200);
+let g = (await menuNow()).at(-1); assert.equal(g.group, "New section"); assert.equal(g.items[0].price, 75); assert.equal((await call("stock?branch=main")).stock[made.id], 2);
+await call("owner/dish", { group: "tiffin", dish: { ...add.dish, id: made.id, price: 80 } });
+g = await menuNow(); assert.equal(g.length, start.length); assert.equal(g[0].items.at(-1).price, 80);
+const one = (total) => order([{ id: made.id, qty: 1 }], { branchId: "main", total });
+assert.equal((await call("orders", one(75))).code, 409); assert.equal((await call("orders", one(80))).code, 200);
+for (const bad of [{ price: 0 }, { price: 1.5 }, { price: "9" }, { name: "" }, { picture: "constructor" }, { picture: "<svg>" }, { veg: 1 }]) assert.equal((await call("owner/dish", { ...add, dish: { ...add.dish, ...bad } })).code, 400, JSON.stringify(bad));
+assert.equal((await call("owner/dish", { ...add, dish: { ...add.dish, id: "gone" } })).code, 404); assert.equal((await call("owner/dish", { ...add, left: { main: -1 } })).code, 400);
+await call("owner/dish/remove", { id: made.id }); assert.deepEqual(await menuNow(), start); assert.equal((await call("orders", one(80))).code, 409);
+await call("owner/menu", { from: "empty" }); assert.deepEqual(await menuNow(), []); await call("owner/menu", { from: "sample" }); assert.deepEqual(await menuNow(), start);
+console.log("ok: dishes added, changed, moved, removed; a changed price is shown before ordering");
+const app = await call("owner/login", { pin, app: true }, { Cookie: "" }); assert.ok(app.session && !app.headers.get("set-cookie"));
+assert.equal((await call("owner/board", null, { Cookie: "", Authorization: "Bearer " + app.session })).code, 200);
+assert.equal((await call("owner/board", null, { Cookie: "", Authorization: "Bearer x" })).code, 401);
+for (const p of ["dish", "dish/remove", "menu"]) assert.equal((await call("owner/" + p, {}, { Cookie: "" })).code, 401);
+console.log("ok: the Android app signs in with a header");
+
 const gh = await call("stock?branch=main", null, { Origin: "https://merchantmate.github.io" }), other = await call("stock?branch=main", null, { Origin: "https://example.com" }), own = await call("owner/board", null, { Origin: "https://merchantmate.github.io" });
 assert.ok(gh.headers.get("access-control-allow-origin")); assert.equal(other.headers.get("access-control-allow-origin"), null); assert.equal(own.headers.get("access-control-allow-origin"), null);
 await call("owner/logout", {}); assert.equal((await call("owner/board")).code, 401);

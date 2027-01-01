@@ -4,8 +4,9 @@ const money = (n) => "₹" + n.toLocaleString("en-IN");
 function el(tag, text, props = {}) { const e = Object.assign(document.createElement(tag), props); if (text != null) e.textContent = text; return e; }
 function drawing(dish) { const t = document.createElement("template"); t.innerHTML = art(...dish.art); return t.content.firstChild; }
 
-const dishes = RESTAURANT.menu.flatMap((g) => g.items);
-const dishOf = (id) => dishes.find((d) => d.id === id);
+// The menu can change while the page is open, so always look it up afresh.
+const allDishes = () => RESTAURANT.menu.flatMap((g) => g.items);
+const dishOf = (id) => allDishes().find((d) => d.id === id);
 let branch = RESTAURANT.branches[0], stock = {}, vegOnly = false, loaded = false;
 const cart = new Map(); // dish id -> how many
 const MOST = 20; // of one dish in one order, to catch slips
@@ -50,7 +51,8 @@ function mark(veg) {
 }
 
 function drawLeaf(landed) {
-  const shown = dishes.filter((d) => cart.has(d.id) || (d.leaf && (!vegOnly || d.veg)));
+  if (!loaded) return;
+  const shown = allDishes().filter((d) => cart.has(d.id) || (d.leaf && (!vegOnly || d.veg)));
   $("leaf").replaceChildren(...shown.map((d) => {
     const n = cart.get(d.id) ?? 0, gone = canHave(d.id) === 0;
     const b = el("button", null, { type: "button", className: "dish" + (landed === d.id ? " landed" : "") + (gone ? " gone" : ""), disabled: n >= canHave(d.id) });
@@ -64,8 +66,10 @@ function drawLeaf(landed) {
 }
 
 function drawMenu() {
+  if (!loaded) return;
   const groups = RESTAURANT.menu.map((g, i) => ({ ...g, key: `menu-${i + 1}`, items: g.items.filter((d) => !vegOnly || d.veg) })).filter((g) => g.items.length);
   $("groups").replaceChildren(...groups.map((g) => el("a", g.group, { href: `#${g.key}` })));
+  if (!groups.length) return $("menu").replaceChildren(el("p", vegOnly ? "No veg dishes right now." : "The menu is being updated. Please look again soon.", { className: "nothing" }));
   $("menu").replaceChildren(...groups.map((g) => {
     const section = el("section", null, { id: g.key }), items = el("div", null, { className: "items" });
     items.append(...g.items.map((d) => {
@@ -74,7 +78,7 @@ function drawMenu() {
       const title = el("h3"); title.append(mark(d.veg), d.name);
       const price = el("p", money(d.price), { className: "price" });
       if (left > 0 && left <= 5) price.append(el("em", `Only ${left} left`));
-      words.append(title, el("p", d.about), price);
+      words.append(title, ...(d.about ? [el("p", d.about)] : []), price);
       row.append(drawing(d), words, gone ? el("span", "Sold out", { className: "soldout" }) : stepper(d, "menu"));
       return row;
     }));
@@ -127,8 +131,9 @@ async function refresh() {
   if (wanted !== branch) return; // another branch was picked while this one loaded
   stock = got; loaded = true;
   const cut = [];
+  for (const id of [...cart.keys()]) if (!dishOf(id)) { cart.delete(id); cut.push("a dish no longer on the menu"); }
   for (const [id, n] of [...cart]) if (n > canHave(id)) { cut.push(dishOf(id).name); canHave(id) ? cart.set(id, canHave(id)) : cart.delete(id); }
-  $("where").textContent = cut.length ? `Changed in your order, not enough at ${branch.name}: ${cut.join("; ")}.` : `${branch.address}. ${branch.hours}`;
+  $("where").textContent = cut.length ? `Changed in your order at ${branch.name}: ${cut.join("; ")}.` : `${branch.address}. ${branch.hours}`;
   draw();
 }
 
@@ -180,7 +185,7 @@ form.onsubmit = async (e) => {
   if (!name || !phone) return form.elements[name ? "phone" : "name"].focus();
   $("submit").disabled = true; // one press, one order
   try {
-    await Store.place({ branchId: branch.id, name, phone, lines: [...cart].map(([id, qty]) => ({ id, qty })) });
+    await Store.place({ branchId: branch.id, name, phone, lines: [...cart].map(([id, qty]) => ({ id, qty })), total: total() });
     cart.clear(); $("order").close(); form.reset();
     await refresh();
     location.hash = "token"; await route();

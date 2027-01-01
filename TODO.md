@@ -20,7 +20,8 @@ On Cloudflare: a Worker, and one Durable Object with its own small database.
 - [x] Limits on repeated orders; names and numbers deleted within 7 days
 - [ ] Check the customer's number with a code sent to the phone
 - [ ] Publish automatically when code is pushed
-- [ ] More than one restaurant; the owner edits the menu and prices
+- [x] The menu and prices are kept on the server and changed from the Android app
+- [ ] More than one restaurant at a time
 
 ## 2b. Owner's page in the browser
 - [x] PIN sign-in; new orders with a sound; accept, decline, ready, collected
@@ -29,11 +30,13 @@ On Cloudflare: a Worker, and one Durable Object with its own small database.
 - [x] Change the restaurant name, branch names, addresses and hours for a demo
 - [ ] Separate sign-ins for owner and staff
 
-## 3. Owner's Android app
-- [ ] Sign-in, using the same server as the owner's page
-- [ ] New order alert with sound; accept or decline
-- [ ] Ongoing orders: accepted, ready, collected
-- [ ] Mark dishes sold out; change portions left; the website follows at once
+## 3. Owner's Android app (separate private repository: restaurant-app)
+- [x] Add, change and remove dishes; restaurant name and addresses
+- [x] Sign-in, using the same server as the owner's page
+- [x] New order sound while the app is open; accept or decline
+- [ ] New order alert when the app is closed (needs Firebase, free)
+- [x] Ongoing orders: accepted, ready, collected
+- [x] Mark dishes sold out; change portions left; the website follows at once
 - [ ] Inventory: ingredients, low-stock warnings
 - [ ] All branches side by side; move food or stock from one to another
 

@@ -118,7 +118,7 @@ async function load() {
   try {
     const got = await Store.call("owner/board");
     if (turn !== latest) return; // a newer answer is on its way
-    board = got; Store.use(board.details);
+    board = got; Store.use(board);
     const fresh = board.orders.filter((o) => o.status === "placed").map((o) => o.id);
     if (known && fresh.some((id) => !known.has(id))) ring();
     known = new Set(fresh);

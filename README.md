@@ -11,7 +11,7 @@ What comes next is in [TODO.md](TODO.md).
 
 | File | What it holds |
 | --- | --- |
-| `restaurant.js` | Everything about the restaurant: name, branches, dishes, prices, each morning's stock |
+| `restaurant.js` | Everything about the restaurant: name, branches, dishes, prices, each morning's stock. The server starts from this; changes made in the app are kept on the server |
 | `index.html`, `site.js`, `style.css`, `art.js` | The customers' website |
 | `owner.html`, `owner.js`, `owner.css` | The owner's page |
 | `store.js` | The only file on the website that talks to the server |

@@ -11,8 +11,12 @@ const KEEP_DAYS = 6; // checked once a day, so names and numbers are always gone
 const MOST = 20;     // of one dish in one order
 const NEXT = { placed: ["accepted", "declined"], accepted: ["ready"], ready: ["collected"] };
 
-const dishes = RESTAURANT.menu.flatMap((g) => g.items);
-const dishOf = (id) => dishes.find((d) => d.id === id);
+/** The drawings a dish can have (see art.js), each with the colour a new dish gets. */
+const PICTURES = { dosa: "#d98a2b", idli: "#ffffff", vada: "#b8661f", rice: "#e9a53a", bowl: "#c8501f", bread: "#e8bd78", fry: "#c23a1e", glass: "#a9683a", sweet: "#7e3514" };
+const MOST_DISHES = 200;
+/** Text a person typed: no line breaks or control characters, and not too long. null when it won't do. */
+function clean(v, most) { const t = typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, " ").trim() : ""; return t && t.length <= most ? t : null; }
+const portions = (n) => n === null || (Number.isInteger(n) && n >= 0 && n <= 999);
 const branchOf = (id) => RESTAURANT.branches.find((b) => b.id === id);
 /** The date in India: tokens and stock start again each day. */
 const today = () => new Date(Date.now() + 330 * MINUTE).toISOString().slice(0, 10);
@@ -33,6 +37,7 @@ export class Kitchen extends DurableObject {
       CREATE TABLE IF NOT EXISTS counters (day TEXT, branch TEXT, n INTEGER, PRIMARY KEY (day, branch));
       CREATE TABLE IF NOT EXISTS stock (day TEXT, branch TEXT, dish TEXT, left INTEGER, PRIMARY KEY (day, branch, dish));
       CREATE TABLE IF NOT EXISTS details (id INTEGER PRIMARY KEY CHECK (id = 1), text TEXT);
+      CREATE TABLE IF NOT EXISTS menu (id INTEGER PRIMARY KEY CHECK (id = 1), text TEXT);
       CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, until INTEGER);
       CREATE TABLE IF NOT EXISTS tries (kind TEXT, who TEXT, at INTEGER);`);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
@@ -56,6 +61,56 @@ export class Kitchen extends DurableObject {
   }
   note(kind, who) { this.sql.exec("INSERT INTO tries VALUES (?, ?, ?)", kind, who, Date.now()); }
 
+  /** The menu as the owner has changed it, or the one in restaurant.js. */
+  menu() {
+    const row = this.rows("SELECT text FROM menu")[0];
+    return row ? JSON.parse(row.text) : structuredClone(RESTAURANT.menu);
+  }
+  dishes() { return this.menu().flatMap((g) => g.items); }
+  saveMenu(menu) { this.sql.exec("INSERT OR REPLACE INTO menu VALUES (1, ?)", JSON.stringify(menu.filter((g) => g.items.length))); }
+
+  /** Adds a dish, or changes one when dish.id is given. left: { branchId: portions or null } for the branches to set. */
+  setDish({ dish, group, left = {} }) {
+    const name = clean(dish?.name, 60), section = clean(group, 40), about = clean(dish?.about, 120) ?? "";
+    if (!name) return fail("Please give the dish a name.");
+    if (!section) return fail("Please choose a section.");
+    if (!Number.isInteger(dish.price) || dish.price < 1 || dish.price > 99999) return fail("Please enter the price in whole rupees.");
+    if (!Object.hasOwn(PICTURES, dish.picture) || typeof dish.veg !== "boolean") return fail("That dish couldn't be read.");
+    if (!left || typeof left !== "object" || Object.entries(left).some(([b, n]) => !branchOf(b) || !portions(n))) return fail("Portions must be a number from 0 to 999.");
+    const menu = this.menu();
+    const from = dish.id ? menu.find((g) => g.items.some((d) => d.id === dish.id)) : null;
+    if (dish.id && !from) return fail("That dish is no longer on the menu.", 404);
+    if (!from && this.dishes().length >= MOST_DISHES) return fail(`The menu can hold ${MOST_DISHES} dishes.`);
+    const at = from ? from.items.findIndex((d) => d.id === dish.id) : -1, old = from?.items[at];
+    const saved = { ...old, id: old?.id ?? crypto.randomUUID(), name, about, price: dish.price, veg: dish.veg, leaf: dish.leaf === true,
+      art: old?.art[0] === dish.picture ? old.art : [dish.picture, PICTURES[dish.picture]] };
+    let to = menu.find((g) => g.group.toLowerCase() === section.toLowerCase());
+    if (!to) menu.push(to = { group: section, items: [] });
+    if (from === to) from.items[at] = saved;
+    else { from?.items.splice(at, 1); to.items.push(saved); }
+    this.ctx.storage.transactionSync(() => {
+      this.saveMenu(menu);
+      for (const [b, n] of Object.entries(left)) this.putLeft(b, saved.id, n);
+    });
+    this.changed();
+    return { ok: true, id: saved.id };
+  }
+  removeDish(id) {
+    const menu = this.menu();
+    for (const g of menu) g.items = g.items.filter((d) => d.id !== id);
+    this.saveMenu(menu);
+    this.changed();
+    return { ok: true };
+  }
+  /** "empty" to type in a new restaurant's own dishes, "sample" for the menu in restaurant.js. */
+  startMenu(from) {
+    if (from === "empty") this.saveMenu([]);
+    else if (from === "sample") this.sql.exec("DELETE FROM menu");
+    else return fail("That request couldn't be read.");
+    this.changed();
+    return { ok: true };
+  }
+
   /** Portions left: what today's table says, otherwise the number in restaurant.js. null means it doesn't run out. */
   left(branchId, dish) {
     const row = this.rows("SELECT left FROM stock WHERE day = ? AND branch = ? AND dish = ?", today(), branchId, dish.id)[0];
@@ -64,11 +119,11 @@ export class Kitchen extends DurableObject {
   putLeft(branchId, dishId, left) { this.sql.exec("INSERT OR REPLACE INTO stock VALUES (?, ?, ?, ?)", today(), branchId, dishId, left); }
   stockOf(branchId) {
     const out = {};
-    for (const d of dishes) { const n = this.left(branchId, d); if (n !== null) out[d.id] = n; }
+    for (const d of this.dishes()) { const n = this.left(branchId, d); if (n !== null) out[d.id] = n; }
     return out;
   }
-  /** What the website shows: this branch's stock, and the restaurant's name and addresses. */
-  stock(branchId) { return branchOf(branchId) ? { stock: this.stockOf(branchId), details: this.details() } : fail("Unknown branch."); }
+  /** What the website shows: this branch's stock, the menu, and the restaurant's name and addresses. */
+  stock(branchId) { return branchOf(branchId) ? { stock: this.stockOf(branchId), details: this.details(), menu: this.menu() } : fail("Unknown branch."); }
 
   /** The name and addresses the owner typed in, or the ones in restaurant.js. */
   details() {
@@ -78,7 +133,6 @@ export class Kitchen extends DurableObject {
   setDetails(wanted) {
     if (wanted.reset === true) this.sql.exec("DELETE FROM details");
     else {
-      const clean = (v, most) => { const t = typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, " ").trim() : ""; return t && t.length <= most ? t : null; };
       const name = clean(wanted.name, 40);
       const branches = RESTAURANT.branches.map((b) => {
         const w = Array.isArray(wanted.branches) ? wanted.branches.find((x) => x?.id === b.id) : null;
@@ -102,12 +156,13 @@ export class Kitchen extends DurableObject {
     const branch = branchOf(order.branchId);
     const name = typeof order.name === "string" ? order.name.replace(/[\u0000-\u001f\u007f]/g, " ").trim() : "";
     const { phone, lines, key } = order;
+    const dishes = this.dishes(), dishOf = (id) => dishes.find((d) => d.id === id);
     if (!branch) return fail("Unknown branch.");
     if (!name || name.length > 40) return fail("Please enter your name.");
     if (typeof phone !== "string" || !/^[6-9]\d{9}$/.test(phone)) return fail("Please enter a 10-digit mobile number.");
     if (typeof key !== "string" || !/^[\w-]{20,40}$/.test(key)) return fail("That order couldn't be read.");
-    if (!Array.isArray(lines) || !lines.length || lines.length > dishes.length || new Set(lines.map((l) => l?.id)).size !== lines.length
-      || lines.some((l) => !dishOf(l?.id) || !Number.isInteger(l.qty) || l.qty < 1 || l.qty > MOST)) return fail("That order couldn't be read.");
+    if (!Array.isArray(lines) || !lines.length || lines.length > MOST_DISHES || new Set(lines.map((l) => l?.id)).size !== lines.length
+      || lines.some((l) => !l || !Number.isInteger(l.qty) || l.qty < 1 || l.qty > MOST)) return fail("That order couldn't be read.");
 
     // The same press arriving twice (a slow connection, tried again) is one order.
     const before = this.rows("SELECT * FROM orders WHERE key = ?", key)[0];
@@ -115,6 +170,9 @@ export class Kitchen extends DurableObject {
     if (this.tooMany("order", visitor, 30, 10)) return fail("Too many orders from this connection. Please wait a few minutes.", 429);
     if (this.rows("SELECT COUNT(*) n FROM orders WHERE phone = ? AND day = ? AND status = 'placed'", phone, today())[0].n >= 3) return fail("This number already has 3 orders waiting to be accepted.", 429);
 
+    if (lines.some((l) => !dishOf(l.id))) return fail("The menu has just changed. Please check your order.", 409);
+    // The customer agreed to the total they saw. If a price changed meanwhile, show them the new one first.
+    if (order.total !== undefined && order.total !== lines.reduce((a, l) => a + l.qty * dishOf(l.id).price, 0)) return fail("A price has just changed. Please check the new total.", 409);
     for (const l of lines) {
       const d = dishOf(l.id), left = this.left(branch.id, d);
       if (left !== null && l.qty > left) return fail(left ? `Only ${left} left: ${d.name}. Please lower the number.` : `${d.name} has just sold out. Please remove it.`, 409);
@@ -158,6 +216,7 @@ export class Kitchen extends DurableObject {
     return {
       orders: orders.map((o) => ({ ...this.forCustomer(o), name: o.name, phone: o.phone })),
       details: this.details(),
+      menu: this.menu(),
       stock: Object.fromEntries(RESTAURANT.branches.map((b) => [b.id, this.stockOf(b.id)])),
     };
   }
@@ -170,7 +229,7 @@ export class Kitchen extends DurableObject {
       this.sql.exec("UPDATE orders SET status = ? WHERE id = ?", status, o.id);
       // Declined food goes back on sale, unless it was set aside on an earlier day.
       if (status === "declined" && o.day === today()) for (const l of JSON.parse(o.lines)) {
-        const d = dishOf(l.id), left = d ? this.left(o.branch, d) : null;
+        const d = this.dishes().find((x) => x.id === l.id), left = d ? this.left(o.branch, d) : null;
         if (left !== null) this.putLeft(o.branch, l.id, left + l.qty);
       }
     });
@@ -178,8 +237,8 @@ export class Kitchen extends DurableObject {
     return { ok: true };
   }
   setStock(branchId, dishId, left) {
-    if (!branchOf(branchId) || !dishOf(dishId)) return fail("Unknown dish or branch.");
-    if (left !== null && (!Number.isInteger(left) || left < 0 || left > 999)) return fail("Portions must be a number from 0 to 999.");
+    if (!branchOf(branchId) || !this.dishes().some((d) => d.id === dishId)) return fail("Unknown dish or branch.");
+    if (!portions(left)) return fail("Portions must be a number from 0 to 999.");
     this.putLeft(branchId, dishId, left);
     this.changed();
     return { ok: true };

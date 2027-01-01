@@ -2,8 +2,8 @@
  * The only file on the website that talks to the server (see server/).
  *
  *   Store.stock(branchId)     -> { dishId: portions left }; a dish that isn't listed doesn't run out
- *                                It also brings the restaurant's current name and addresses into RESTAURANT
- *   Store.use(details)        -> puts a name and addresses from the server into RESTAURANT
+ *                                It also brings the current menu, name and addresses into RESTAURANT
+ *   Store.use(got)            -> puts the server's menu, name and addresses into RESTAURANT
  *   Store.place(order)        -> the saved order, with its token
  *   Store.last()              -> this visitor's latest order from today, or null
  *   Store.watch(onChange)     -> calls back whenever stock or an order changes, for anyone
@@ -36,14 +36,15 @@ const Store = (() => {
   // If an order is sent again unchanged after a lost connection, it carries the same key and the server makes only one.
   let attempt = { text: "", key: "" };
 
-  function use({ name, branches }) {
-    RESTAURANT.name = name;
-    for (const b of branches) Object.assign(RESTAURANT.branches.find((x) => x.id === b.id) ?? {}, b);
+  function use({ details, menu }) {
+    RESTAURANT.name = details.name;
+    RESTAURANT.menu = menu;
+    for (const b of details.branches) Object.assign(RESTAURANT.branches.find((x) => x.id === b.id) ?? {}, b);
   }
 
   return {
     server, call, use,
-    async stock(branchId) {  const got = await call("stock?branch=" + encodeURIComponent(branchId)); use(got.details); return got.stock;  },
+    async stock(branchId) {  const got = await call("stock?branch=" + encodeURIComponent(branchId)); use(got); return got.stock;  },
     async place(order) {
       const text = JSON.stringify(order);
       if (attempt.text !== text) attempt = { text, key: crypto.randomUUID() };
