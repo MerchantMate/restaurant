@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aaku &amp; Annam: menu and orders</title>
+<meta name="description" content="South Indian tiffin, biryani and curries. See what's ready today, order from your phone and collect with a token.">
+<meta name="robots" content="noindex"><!-- a made-up restaurant: remove this line for a real one -->
+<meta name="theme-color" content="#f6b71d">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<div data-shop>
+  <section class="hero" id="top">
+    <header class="wrap top">
+      <a class="name" href="#top" data-name></a>
+      <button type="button" class="mytoken" data-mytoken hidden></button>
+    </header>
+    <div class="wrap">
+      <div class="words">
+        <div><h1 data-title></h1><p class="intro" data-intro></p></div>
+        <fieldset class="branches"><legend>Collect from</legend><div data-branches></div><p data-where></p></fieldset>
+      </div>
+      <div class="leafbox">
+        <svg class="leaf" viewBox="0 0 1200 420" preserveAspectRatio="none" aria-hidden="true">
+          <clipPath id="leafshape"><path d="M6 215C60 66 260 10 620 8c260-2 440 6 566 16q12 190 0 372c-170 12-360 16-580 12C270 402 70 366 6 215z"/></clipPath>
+          <path d="M6 222C60 70 260 14 620 12c260-2 440 6 566 16q12 190 0 372c-170 12-360 16-580 12C270 406 70 370 6 222z" fill="#0c4a26" transform="translate(0 7)"/>
+          <path d="M6 215C60 66 260 10 620 8c260-2 440 6 566 16q12 190 0 372c-170 12-360 16-580 12C270 402 70 366 6 215z" fill="#237537"/>
+          <path d="M6 215C60 66 260 10 620 8c260-2 440 6 566 16q6 95 6 186z" fill="#2b8540"/>
+          <g fill="none" stroke="#17602c" stroke-width="2" opacity=".5" clip-path="url(#leafshape)" data-veins></g>
+          <path class="rib" d="M6 215 1192 205v13z" fill="#a9d66b"/>
+        </svg>
+        <div class="dishes" data-leaf></div>
+      </div>
+    </div>
+  </section>
+
+  <nav class="groups" aria-label="Menu sections"><div class="wrap">
+    <div class="scroll" data-groups></div>
+    <label class="vegonly"><input type="checkbox" id="vegonly"> Veg only</label>
+  </div></nav>
+
+  <main class="wrap" data-menu></main>
+
+  <footer><div class="wrap"><div data-places class="places"></div><p data-foot></p></div></footer>
+
+  <div class="bar" data-bar hidden><div class="wrap"><p data-sum aria-live="polite"></p><button type="button" class="go" data-open>See order</button></div></div>
+</div>
+
+<dialog data-order aria-labelledby="order-title">
+  <form novalidate>
+    <div class="dhead"><h2 id="order-title">Your order</h2><button type="button" class="close" data-close>Close</button></div>
+    <p class="from" data-from></p>
+    <ul data-lines></ul>
+    <p class="total"><span>Total</span><strong data-total></strong></p>
+    <label for="cname">Your name</label>
+    <input id="cname" name="name" autocomplete="name" maxlength="40" required>
+    <label for="cphone">Mobile number</label>
+    <div class="phone"><span>+91</span><input id="cphone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="16" required></div>
+    <p class="error" data-error role="alert"></p>
+    <button class="go" type="submit" data-submit>Place order</button>
+    <p class="small" data-payment></p>
+  </form>
+</dialog>
+
+<main class="tokenpage" data-token hidden>
+  <article>
+    <p class="tname" data-tname></p>
+    <p class="tlabel">Your token</p>
+    <h1 data-tnumber tabindex="-1"></h1>
+    <p data-tstatus class="tstatus" aria-live="polite"></p>
+    <ol class="steps" data-steps></ol>
+    <ul data-tlines></ul>
+    <p class="total"><span>Total</span><strong data-ttotal></strong></p>
+    <p class="small" data-tpay></p>
+  </article>
+  <div class="after">
+    <a class="whatsapp" data-wa target="_blank" rel="noopener">Save token to my WhatsApp</a>
+    <p class="small">Opens WhatsApp with the message ready. Press send there to keep it.</p>
+    <button type="button" class="again" data-again>Back to the menu</button>
+    <p class="small" data-demo></p>
+  </div>
+</main>
+
+<script src="restaurant.js?v=1"></script>
+<script src="store.js?v=1"></script>
+<script src="art.js?v=1"></script>
+<script src="site.js?v=1"></script>
+</body>
+</html>
